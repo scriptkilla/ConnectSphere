@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ConnectVerse - Nature Realm</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r140/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.140.0/examples/js/controls/OrbitControls.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.140.0/examples/js/loaders/GLTFLoader.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        #worldContainer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .nature-ui {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* Header Bar */
+        .world-header {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(34, 139, 34, 0.8);
+            padding: 15px 30px;
+            border-radius: 25px;
+            border: 1px solid #90EE90;
+            box-shadow: 0 0 20px rgba(144, 238, 144, 0.3);
+            pointer-events: all;
+        }
+
+        .world-info {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .world-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #90EE90;
+        }
+
+        .online-count {
+            background: rgba(144, 238, 144, 0.2);
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 14px;
+        }
+
+        /* Controls */
+        .controls-panel {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            pointer-events: all;
+        }
+
+        .movement-controls {
+            display: grid;
+            grid-template-columns: repeat(3, 60px);
+            grid-template-rows: repeat(3, 60px);
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+
+        .move-btn {
+            width: 60px;
+            height: 60px;
+            background: rgba(34, 139, 34, 0.3);
+            border: 2px solid #90EE90;
+            border-radius: 12px;
+            color: #90EE90;
+            font-size: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .move-btn:hover {
+            background: rgba(144, 238, 144, 0.3);
+            box-shadow: 0 0 15px rgba(144, 238, 144, 0.5);
+        }
+
+        .move-btn.forward { grid-column: 2; grid-row: 1; }
+        .move-btn.left { grid-column: 1; grid-row: 2; }
+        .move-btn.back { grid-column: 2; grid-row: 3; }
+        .move-btn.right { grid-column: 3; grid-row: 2; }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .action-btn {
+            width: 70px;
+            height: 70px;
+            background: rgba(255, 215, 0, 0.2);
+            border: 2px solid #FFD700;
+            border-radius: 50%;
+            color: #FFD700;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .action-btn:hover {
+            background: rgba(255, 215, 0, 0.4);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        /* Mini Map */
+        .mini-map {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            width: 200px;
+            height: 200px;
+            background: rgba(34, 139, 34, 0.3);
+            border: 2px solid #90EE90;
+            border-radius: 15px;
+            overflow: hidden;
+            pointer-events: all;
+        }
+
+        .map-content {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        /* Social Panel */
+        .social-panel {
+            position: absolute;
+            top: 100px;
+            right: 30px;
+            width: 300px;
+            background: rgba(34, 139, 34, 0.8);
+            border: 1px solid #FFD700;
+            border-radius: 15px;
+            padding: 20px;
+            pointer-events: all;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .social-title {
+            color: #FFD700;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .user-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .user-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            border-radius: 8px;
+            background: rgba(255, 215, 0, 0.1);
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .user-item:hover {
+            background: rgba(255, 215, 0, 0.2);
+        }
+
+        .user-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #90EE90, #FFD700);
+        }
+
+        .user-name {
+            font-size: 14px;
+        }
+
+        /* World Locations */
+        .locations-panel {
+            position: absolute;
+            top: 100px;
+            left: 30px;
+            width: 250px;
+            background: rgba(34, 139, 34, 0.8);
+            border: 1px solid #87CEEB;
+            border-radius: 15px;
+            padding: 20px;
+            pointer-events: all;
+        }
+
+        .location-item {
+            padding: 12px;
+            margin: 8px 0;
+            background: rgba(135, 206, 235, 0.1);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .location-item:hover {
+            background: rgba(135, 206, 235, 0.3);
+            transform: translateX(5px);
+        }
+
+        /* Loading Screen */
+        .loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a2f1a, #2d4a2d);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid #2d4a2d;
+            border-top: 4px solid #90EE90;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        .loading-text {
+            color: #90EE90;
+            font-size: 18px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Chat Interface */
+        .chat-interface {
+            position: absolute;
+            bottom: 250px;
+            left: 30px;
+            width: 300px;
+            pointer-events: all;
+        }
+
+        .chat-messages {
+            height: 200px;
+            overflow-y: auto;
+            background: rgba(34, 139, 34, 0.8);
+            border: 1px solid #90EE90;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+
+        .chat-input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(34, 139, 34, 0.8);
+            border: 1px solid #90EE90;
+            border-radius: 25px;
+            color: #fff;
+            outline: none;
+        }
+
+        /* Notification */
+        .notification {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(144, 238, 144, 0.9);
+            color: #2d4a2d;
+            padding: 20px 40px;
+            border-radius: 15px;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .notification.show {
+            opacity: 1;
+        }
+
+        /* Weather Controls */
+        .weather-controls {
+            position: absolute;
+            top: 150px;
+            right: 350px;
+            display: flex;
+            gap: 10px;
+            pointer-events: all;
+        }
+
+        .weather-btn {
+            padding: 8px 15px;
+            background: rgba(135, 206, 235, 0.3);
+            border: 1px solid #87CEEB;
+            border-radius: 20px;
+            color: #87CEEB;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .weather-btn:hover {
+            background: rgba(135, 206, 235, 0.5);
+        }
+
+        /* Time Controls */
+        .time-controls {
+            position: absolute;
+            top: 150px;
+            right: 500px;
+            display: flex;
+            gap: 10px;
+            pointer-events: all;
+        }
+
+        .time-btn {
+            padding: 8px 15px;
+            background: rgba(255, 215, 0, 0.3);
+            border: 1px solid #FFD700;
+            border-radius: 20px;
+            color: #FFD700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .time-btn:hover {
+            background: rgba(255, 215, 0, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div id="worldContainer"></div>
+    
+    <div class="nature-ui">
+        <!-- Loading Screen -->
+        <div class="loading-screen" id="loadingScreen">
+            <div class="loading-spinner"></div>
+            <div class="loading-text">Entering Nature Realm...</div>
+        </div>
+
+        <!-- Header -->
+        <div class="world-header">
+            <div class="world-info">
+                <div class="world-name">🌳 Nature Realm</div>
+                <div class="online-count">👥 <span id="onlineCount">892</span> online</div>
+            </div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls-panel">
+            <div class="movement-controls">
+                <button class="move-btn forward" id="moveForward">↑</button>
+                <button class="move-btn left" id="moveLeft">←</button>
+                <button class="move-btn back" id="moveBack">↓</button>
+                <button class="move-btn right" id="moveRight">→</button>
+            </div>
+            <div class="action-buttons">
+                <button class="action-btn" id="meditateBtn">🧘</button>
+                <button class="action-btn" id="gatherBtn">🌿</button>
+                <button class="action-btn" id="animalBtn">🐦</button>
+                <button class="action-btn" id="magicBtn">✨</button>
+            </div>
+        </div>
+
+        <!-- Mini Map -->
+        <div class="mini-map">
+            <div class="map-content" id="miniMap"></div>
+        </div>
+
+        <!-- Social Panel -->
+        <div class="social-panel">
+            <div class="social-title">Forest Friends</div>
+            <div class="user-list" id="userList">
+                <!-- Users will be dynamically added -->
+            </div>
+        </div>
+
+        <!-- Locations -->
+        <div class="locations-panel">
+            <div class="social-title">📍 Sacred Places</div>
+            <div class="location-item" data-location="meadow">Sunlit Meadow</div>
+            <div class="location-item" data-location="waterfall">Crystal Waterfall</div>
+            <div class="location-item" data-location="grove">Ancient Grove</div>
+            <div class="location-item" data-location="lake">Serene Lake</div>
+            <div class="location-item" data-location="mountain">Whispering Mountain</div>
+        </div>
+
+        <!-- Weather Controls -->
+        <div class="weather-controls">
+            <button class="weather-btn" data-weather="sunny">☀️ Sunny</button>
+            <button class="weather-btn" data-weather="rainy">🌧️ Rainy</button>
+            <button class="weather-btn" data-weather="foggy">🌫️ Foggy</button>
+        </div>
+
+        <!-- Time Controls -->
+        <div class="time-controls">
+            <button class="time-btn" data-time="day">🌞 Day</button>
+            <button class="time-btn" data-time="sunset">🌅 Sunset</button>
+            <button class="time-btn" data-time="night">🌙 Night</button>
+        </div>
+
+        <!-- Chat -->
+        <div class="chat-interface">
+            <div class="chat-messages" id="chatMessages">
+                <div class="message">System: Welcome to the Nature Realm!</div>
+            </div>
+            <input type="text" class="chat-input" id="chatInput" placeholder="Whisper to the forest...">
+        </div>
+
+        <!-- Notification -->
+        <div class="notification" id="notification">
+            Welcome to the Nature Realm!
+        </div>
+    </div>
+
+    <script>
+        // World Configuration
+        const NATURE_CONFIG = {
+            name: "Nature Realm",
+            theme: "forest",
+            size: { width: 2000, depth: 2000 },
+            locations: {
+                meadow: { x: 0, z: 0, name: "Sunlit Meadow" },
+                waterfall: { x: 300, z: -200, name: "Crystal Waterfall" },
+                grove: { x: -400, z: 100, name: "Ancient Grove" },
+                lake: { x: 200, z: 300, name: "Serene Lake" },
+                mountain: { x: -100, z: -400, name: "Whispering Mountain" }
+            },
+            timeOfDay: "day",
+            weather: "sunny"
+        };
+
+        // Three.js World Setup
+        let scene, camera, renderer, controls;
+        let avatar, otherAvatars = [];
+        let keys = {};
+        let avatarPosition = { x: 0, y: 5, z: 50 };
+        let sunLight, moonLight, ambientLight;
+        let particles = [];
+        let weatherParticles = [];
+
+        class NatureRealmWorld {
+            constructor() {
+                this.init();
+                this.createWorld();
+                this.createAvatar();
+                this.createOtherAvatars();
+                this.createWildlife();
+                this.setupEventListeners();
+                this.animate();
+            }
+
+            init() {
+                // Scene
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x87CEEB);
+                scene.fog = new THREE.Fog(0x87CEEB, 50, 500);
+
+                // Camera
+                camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                camera.position.set(0, 20, 80);
+
+                // Renderer
+                renderer = new THREE.WebGLRenderer({ antialias: true });
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                renderer.shadowMap.enabled = true;
+                document.getElementById('worldContainer').appendChild(renderer.domElement);
+
+                // Controls
+                controls = new THREE.OrbitControls(camera, renderer.domElement);
+                controls.target.set(0, 10, 0);
+                controls.update();
+
+                // Lighting
+                this.setupLighting();
+            }
+
+            setupLighting() {
+                // Ambient light
+                ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+                scene.add(ambientLight);
+
+                // Sun light
+                sunLight = new THREE.DirectionalLight(0xFFF4E5, 1);
+                sunLight.position.set(50, 100, 50);
+                sunLight.castShadow = true;
+                scene.add(sunLight);
+
+                // Moon light (initially hidden)
+                moonLight = new THREE.DirectionalLight(0xE6E6FA, 0);
+                moonLight.position.set(-50, 100, -50);
+                scene.add(moonLight);
+
+                this.updateTimeOfDay(NATURE_CONFIG.timeOfDay);
+            }
+
+            updateTimeOfDay(time) {
+                NATURE_CONFIG.timeOfDay = time;
+                
+                switch(time) {
+                    case 'day':
+                        scene.background = new THREE.Color(0x87CEEB);
+                        sunLight.intensity = 1;
+                        moonLight.intensity = 0;
+                        ambientLight.intensity = 0.6;
+                        break;
+                    case 'sunset':
+                        scene.background = new THREE.Color(0xFF7F50);
+                        sunLight.intensity = 0.5;
+                        moonLight.intensity = 0.3;
+                        ambientLight.intensity = 0.4;
+                        break;
+                    case 'night':
+                        scene.background = new THREE.Color(0x191970);
+                        sunLight.intensity = 0;
+                        moonLight.intensity = 0.8;
+                        ambientLight.intensity = 0.2;
+                        this.createStars();
+                        break;
+                }
+            }
+
+            updateWeather(weather) {
+                NATURE_CONFIG.weather = weather;
+                
+                // Clear existing weather particles
+                weatherParticles.forEach(particle => scene.remove(particle));
+                weatherParticles = [];
+
+                switch(weather) {
+                    case 'rainy':
+                        this.createRain();
+                        break;
+                    case 'foggy':
+                        scene.fog = new THREE.Fog(0xD3D3D3, 10, 100);
+                        break;
+                    case 'sunny':
+                    default:
+                        scene.fog = new THREE.Fog(0x87CEEB, 50, 500);
+                        break;
+                }
+            }
+
+            createStars() {
+                const starGeometry = new THREE.BufferGeometry();
+                const starMaterial = new THREE.PointsMaterial({
+                    color: 0xFFFFFF,
+                    size: 2,
+                    sizeAttenuation: true
+                });
+
+                const starVertices = [];
+                for (let i = 0; i < 10000; i++) {
+                    const x = (Math.random() - 0.5) * 2000;
+                    const y = (Math.random() - 0.5) * 2000;
+                    const z = (Math.random() - 0.5) * 2000;
+                    starVertices.push(x, y, z);
+                }
+
+                starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+                const stars = new THREE.Points(starGeometry, starMaterial);
+                scene.add(stars);
+            }
+
+            createRain() {
+                const rainGeometry = new THREE.BufferGeometry();
+                const rainMaterial = new THREE.PointsMaterial({
+                    color: 0xAAAAAA,
+                    size: 1,
+                    transparent: true,
+                    opacity: 0.6
+                });
+
+                const rainVertices = [];
+                for (let i = 0; i < 5000; i++) {
+                    const x = Math.random() * 400 - 200;
+                    const y = Math.random() * 200 + 50;
+                    const z = Math.random() * 400 - 200;
+                    rainVertices.push(x, y, z);
+                }
+
+                rainGeometry.setAttribute('position', new THREE.Float32BufferAttribute(rainVertices, 3));
+                const rain = new THREE.Points(rainGeometry, rainMaterial);
+                scene.add(rain);
+                weatherParticles.push(rain);
+            }
+
+            createWorld() {
+                // Terrain
+                this.createTerrain();
+                
+                // Central meadow
+                this.createMeadow();
+                
+                // Forest
+                this.createForest();
+                
+                // Water features
+                this.createLake();
+                this.createWaterfall();
+                
+                // Mountains
+                this.createMountains();
+                
+                // Magical elements
+                this.createMagicalElements();
+            }
+
+            createTerrain() {
+                // Ground
+                const groundGeometry = new THREE.PlaneGeometry(2000, 2000, 50, 50);
+                const groundMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x3CB371,
+                    roughness: 0.8,
+                    metalness: 0.1
+                });
+                const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+                ground.rotation.x = -Math.PI / 2;
+                ground.receiveShadow = true;
+                scene.add(ground);
+
+                // Add some terrain variation with hills
+                this.createHills();
+            }
+
+            createHills() {
+                const hillGeometry = new THREE.SphereGeometry(80, 32, 32);
+                const hillMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x2E8B57,
+                    roughness: 0.9,
+                    metalness: 0.1
+                });
+
+                // Create several hills around the world
+                const hillPositions = [
+                    [200, 40, 200], [-200, 50, -200], 
+                    [300, 60, -300], [-300, 45, 300]
+                ];
+
+                hillPositions.forEach(pos => {
+                    const hill = new THREE.Mesh(hillGeometry, hillMaterial);
+                    hill.position.set(pos[0], pos[1], pos[2]);
+                    hill.castShadow = true;
+                    hill.receiveShadow = true;
+                    scene.add(hill);
+                });
+            }
+
+            createMeadow() {
+                // Central meadow with flowers
+                const meadowGeometry = new THREE.CircleGeometry(60, 32);
+                const meadowMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x90EE90,
+                    roughness: 0.7,
+                    metalness: 0.1
+                });
+                const meadow = new THREE.Mesh(meadowGeometry, meadowMaterial);
+                meadow.rotation.x = -Math.PI / 2;
+                meadow.position.y = 0.1;
+                scene.add(meadow);
+
+                // Add flowers
+                this.createFlowers();
+            }
+
+            createFlowers() {
+                const flowerColors = [0xFF69B4, 0xFFD700, 0x9370DB, 0xFF6347];
+                
+                for (let i = 0; i < 50; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const radius = Math.random() * 50;
+                    
+                    const stemGeometry = new THREE.CylinderGeometry(0.1, 0.1, 2, 8);
+                    const stemMaterial = new THREE.MeshBasicMaterial({ color: 0x228B22 });
+                    const stem = new THREE.Mesh(stemGeometry, stemMaterial);
+                    
+                    const flowerGeometry = new THREE.SphereGeometry(0.5, 8, 8);
+                    const flowerMaterial = new THREE.MeshBasicMaterial({ 
+                        color: flowerColors[Math.floor(Math.random() * flowerColors.length)] 
+                    });
+                    const flower = new THREE.Mesh(flowerGeometry, flowerMaterial);
+                    flower.position.y = 1.5;
+                    
+                    const group = new THREE.Group();
+                    group.add(stem);
+                    group.add(flower);
+                    group.position.set(
+                        Math.cos(angle) * radius,
+                        1,
+                        Math.sin(angle) * radius
+                    );
+                    
+                    scene.add(group);
+                    particles.push(group);
+                }
+            }
+
+            createForest() {
+                const treeGeometry = new THREE.ConeGeometry(5, 20, 8);
+                const trunkGeometry = new THREE.CylinderGeometry(1, 1.2, 10, 8);
+                const treeMaterial = new THREE.MeshStandardMaterial({ color: 0x228B22 });
+                const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x8B4513 });
+
+                // Create trees in a circular pattern around the meadow
+                for (let i = 0; i < 30; i++) {
+                    const angle = (i / 30) * Math.PI * 2;
+                    const radius = 70 + Math.random() * 50;
+                    
+                    const tree = new THREE.Mesh(treeGeometry, treeMaterial);
+                    const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+                    
+                    tree.position.y = 15;
+                    trunk.position.y = 5;
+                    
+                    const group = new THREE.Group();
+                    group.add(tree);
+                    group.add(trunk);
+                    group.position.set(
+                        Math.cos(angle) * radius,
+                        0,
+                        Math.sin(angle) * radius
+                    );
+                    
+                    group.castShadow = true;
+                    group.receiveShadow = true;
+                    scene.add(group);
+                }
+            }
+
+            createLake() {
+                const lakeGeometry = new THREE.CircleGeometry(40, 32);
+                const lakeMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x4682B4,
+                    transparent: true,
+                    opacity: 0.8,
+                    roughness: 0.1,
+                    metalness: 0.8
+                });
+                const lake = new THREE.Mesh(lakeGeometry, lakeMaterial);
+                lake.rotation.x = -Math.PI / 2;
+                lake.position.set(200, 0.2, 300);
+                scene.add(lake);
+            }
+
+            createWaterfall() {
+                // Waterfall base
+                const waterfallGeometry = new THREE.BoxGeometry(20, 50, 5);
+                const waterfallMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x4682B4,
+                    transparent: true,
+                    opacity: 0.7
+                });
+                const waterfall = new THREE.Mesh(waterfallGeometry, waterfallMaterial);
+                waterfall.position.set(300, 25, -200);
+                scene.add(waterfall);
+
+                // Water particles at the bottom
+                this.createWaterParticles(300, 0, -200);
+            }
+
+            createWaterParticles(x, y, z) {
+                const particleGeometry = new THREE.BufferGeometry();
+                const particleMaterial = new THREE.PointsMaterial({
+                    color: 0x4682B4,
+                    size: 0.5,
+                    transparent: true
+                });
+
+                const particleVertices = [];
+                for (let i = 0; i < 100; i++) {
+                    particleVertices.push(
+                        x + Math.random() * 10 - 5,
+                        y + Math.random() * 10,
+                        z + Math.random() * 10 - 5
+                    );
+                }
+
+                particleGeometry.setAttribute('position', new THREE.Float32BufferAttribute(particleVertices, 3));
+                const particles = new THREE.Points(particleGeometry, particleMaterial);
+                scene.add(particles);
+                weatherParticles.push(particles);
+            }
+
+            createMountains() {
+                const mountainGeometry = new THREE.ConeGeometry(80, 200, 8);
+                const mountainMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x708090,
+                    roughness: 0.9
+                });
+
+                const mountain = new THREE.Mesh(mountainGeometry, mountainMaterial);
+                mountain.position.set(-100, 100, -400);
+                mountain.castShadow = true;
+                mountain.receiveShadow = true;
+                scene.add(mountain);
+            }
+
+            createMagicalElements() {
+                // Floating crystals
+                const crystalGeometry = new THREE.OctahedronGeometry(3, 0);
+                const crystalMaterial = new THREE.MeshStandardMaterial({ 
+                    color: 0x9370DB,
+                    emissive: 0x663399,
+                    emissiveIntensity: 0.5,
+                    transparent: true,
+                    opacity: 0.8
+                });
+
+                for (let i = 0; i < 10; i++) {
+                    const crystal = new THREE.Mesh(crystalGeometry, crystalMaterial);
+                    crystal.position.set(
+                        Math.random() * 100 - 50,
+                        10 + Math.random() * 20,
+                        Math.random() * 100 - 50
+                    );
+                    scene.add(crystal);
+                    particles.push(crystal);
+                }
+
+                // Magical orbs
+                const orbGeometry = new THREE.SphereGeometry(2, 16, 16);
+                const orbMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0x00FF7F,
+                    transparent: true,
+                    opacity: 0.6
+                });
+
+                for (let i = 0; i < 5; i++) {
+                    const orb = new THREE.Mesh(orbGeometry, orbMaterial);
+                    orb.position.set(
+                        Math.random() * 80 - 40,
+                        5 + Math.random() * 10,
+                        Math.random() * 80 - 40
+                    );
+                    scene.add(orb);
+                    particles.push(orb);
+                }
+            }
+
+            createAvatar() {
+                avatar = new THREE.Group();
+                avatar.position.set(avatarPosition.x, avatarPosition.y, avatarPosition.z);
+    
+                const bodyMaterial = new THREE.MeshStandardMaterial({ color: 0x8FBC8F });
+                const body = new THREE.Mesh(new THREE.CapsuleGeometry(2, 8, 4, 8), bodyMaterial);
+                body.position.y = 4;
+                body.name = 'body';
+                avatar.add(body);
+        
+                const headMaterial = new THREE.MeshStandardMaterial({ color: 0xFFEBCD });
+                const head = new THREE.Mesh(new THREE.SphereGeometry(2, 16, 16), headMaterial);
+                head.position.y = 10;
+                head.name = 'head';
+                avatar.add(head);
+                
+                scene.add(avatar);
+            }
+
+            createOtherAvatars() {
+                // Create nature-themed NPC avatars
+                const names = ['Willow', 'River', 'Sky', 'Forest', 'Stone', 'Meadow'];
+                const colors = [0x98FB98, 0xAFEEEE, 0xDDA0DD, 0xF0E68C, 0xBC8F8F, 0x90EE90];
+
+                for (let i = 0; i < 6; i++) {
+                    const bodyGeometry = new THREE.CapsuleGeometry(2, 8, 4, 8);
+                    const bodyMaterial = new THREE.MeshStandardMaterial({ color: colors[i] });
+                    const npc = new THREE.Mesh(bodyGeometry, bodyMaterial);
+                    
+                    // Head
+                    const headGeometry = new THREE.SphereGeometry(2, 16, 16);
+                    const headMaterial = new THREE.MeshStandardMaterial({ color: 0xFFEBCD });
+                    const head = new THREE.Mesh(headGeometry, headMaterial);
+                    head.position.y = 6;
+                    npc.add(head);
+
+                    // Position around the meadow
+                    const angle = (i / 6) * Math.PI * 2;
+                    npc.position.set(
+                        Math.cos(angle) * 40,
+                        15,
+                        Math.sin(angle) * 40
+                    );
+
+                    scene.add(npc);
+                    otherAvatars.push({
+                        mesh: npc,
+                        name: names[i],
+                        color: colors[i]
+                    });
+
+                    // Add to user list
+                    this.addUserToList(names[i], colors[i]);
+                }
+            }
+
+            createWildlife() {
+                // Create simple animal representations
+                this.createBirds();
+                this.createButterflies();
+            }
+
+            createBirds() {
+                const birdGeometry = new THREE.ConeGeometry(1, 3, 3);
+                const birdMaterial = new THREE.MeshBasicMaterial({ color: 0x8B4513 });
+
+                for (let i = 0; i < 8; i++) {
+                    const bird = new THREE.Mesh(birdGeometry, birdMaterial);
+                    bird.position.set(
+                        Math.random() * 100 - 50,
+                        30 + Math.random() * 20,
+                        Math.random() * 100 - 50
+                    );
+                    scene.add(bird);
+                    particles.push(bird);
+                }
+            }
+
+            createButterflies() {
+                const wingGeometry = new THREE.PlaneGeometry(1, 0.5);
+                const wingMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0xFF69B4,
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 0.8
+                });
+
+                for (let i = 0; i < 12; i++) {
+                    const leftWing = new THREE.Mesh(wingGeometry, wingMaterial);
+                    const rightWing = new THREE.Mesh(wingGeometry, wingMaterial);
+                    
+                    leftWing.rotation.z = Math.PI / 4;
+                    rightWing.rotation.z = -Math.PI / 4;
+                    
+                    const butterfly = new THREE.Group();
+                    butterfly.add(leftWing);
+                    butterfly.add(rightWing);
+                    
+                    butterfly.position.set(
+                        Math.random() * 80 - 40,
+                        5 + Math.random() * 10,
+                        Math.random() * 80 - 40
+                    );
+                    
+                    scene.add(butterfly);
+                    particles.push(butterfly);
+                }
+            }
+
+            addUserToList(name, color) {
+                const userList = document.getElementById('userList');
+                const userItem = document.createElement('div');
+                userItem.className = 'user-item';
+                userItem.innerHTML = `
+                    <div class="user-avatar" style="background: #${color.toString(16).padStart(6, '0')}"></div>
+                    <div class="user-name">${name}</div>
+                `;
+                userList.appendChild(userItem);
+            }
+
+            setupEventListeners() {
+                // Movement controls
+                document.getElementById('moveForward').addEventListener('mousedown', () => keys['w'] = true);
+                document.getElementById('moveForward').addEventListener('mouseup', () => keys['w'] = false);
+                document.getElementById('moveLeft').addEventListener('mousedown', () => keys['a'] = true);
+                document.getElementById('moveLeft').addEventListener('mouseup', () => keys['a'] = false);
+                document.getElementById('moveBack').addEventListener('mousedown', () => keys['s'] = true);
+                document.getElementById('moveBack').addEventListener('mouseup', () => keys['s'] = false);
+                document.getElementById('moveRight').addEventListener('mousedown', () => keys['d'] = true);
+                document.getElementById('moveRight').addEventListener('mouseup', () => keys['d'] = false);
+
+                // Keyboard controls
+                document.addEventListener('keydown', (e) => {
+                    keys[e.key.toLowerCase()] = true;
+                });
+
+                document.addEventListener('keyup', (e) => {
+                    keys[e.key.toLowerCase()] = false;
+                });
+
+                // Nature actions
+                document.getElementById('meditateBtn').addEventListener('click', () => this.performAction('meditate'));
+                document.getElementById('gatherBtn').addEventListener('click', () => this.performAction('gather'));
+                document.getElementById('animalBtn').addEventListener('click', () => this.performAction('animal'));
+                document.getElementById('magicBtn').addEventListener('click', () => this.performAction('magic'));
+
+                // Location teleport
+                document.querySelectorAll('.location-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const location = item.getAttribute('data-location');
+                        this.teleportToLocation(location);
+                    });
+                });
+
+                // Weather controls
+                document.querySelectorAll('.weather-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const weather = btn.getAttribute('data-weather');
+                        this.updateWeather(weather);
+                        this.showNotification(`Weather changed to ${weather}`);
+                    });
+                });
+
+                // Time controls
+                document.querySelectorAll('.time-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const time = btn.getAttribute('data-time');
+                        this.updateTimeOfDay(time);
+                        this.showNotification(`Time changed to ${time}`);
+                    });
+                });
+
+                // Chat system
+                document.getElementById('chatInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.sendMessage();
+                    }
+                });
+
+                // Window resize
+                window.addEventListener('resize', this.onWindowResize.bind(this));
+
+                 // Listen for data from the parent app
+                window.addEventListener('message', (event) => {
+                    if (event.data && event.data.type === 'CONNECTVERSE_USER_DATA') {
+                        const { user, equippedAssets } = event.data.payload;
+                        console.log('Received user data:', user, equippedAssets);
+                        this.updateAvatar(equippedAssets);
+                    }
+                });
+
+                // Hide loading screen after 3 seconds
+                setTimeout(() => {
+                    document.getElementById('loadingScreen').style.display = 'none';
+                    this.showNotification('Welcome to the Nature Realm!');
+                }, 3000);
+            }
+
+            updateAvatar(assetIds = []) {
+                if (!avatar) return;
+    
+                const toRemove = [];
+                avatar.children.forEach(child => {
+                    if (child.userData.isAsset) {
+                        toRemove.push(child);
+                    }
+                });
+                toRemove.forEach(child => avatar.remove(child));
+    
+                const body = avatar.getObjectByName('body');
+                const head = avatar.getObjectByName('head');
+                
+                if (body) {
+                    body.material = new THREE.MeshStandardMaterial({ color: 0x8FBC8F });
+                    if (assetIds.includes('cloak1')) { // Starlight Cloak
+                        // For simplicity, we'll just make the body dark/starry
+                        body.material = new THREE.MeshStandardMaterial({ color: 0x1a1a2d });
+                    }
+                }
+                
+                if (head) {
+                     if (assetIds.includes('hat1')) { // Holographic Cap -> Mushroom Cap
+                        const capGeo = new THREE.CylinderGeometry(2, 3, 2, 12);
+                        const capMat = new THREE.MeshStandardMaterial({ color: 0xff4500, emissive: 0xaa2200 });
+                        const cap = new THREE.Mesh(capGeo, capMat);
+                        cap.position.set(0, 11.5, 0); // Position on top of head
+                        cap.userData.isAsset = true;
+                        avatar.add(cap);
+                    }
+                }
+            }
+
+            performAction(action) {
+                switch(action) {
+                    case 'meditate':
+                        this.showNotification('You sit peacefully and meditate 🧘');
+                        this.createCalmEffect();
+                        break;
+                    case 'gather':
+                        this.showNotification('You gather some forest herbs 🌿');
+                        break;
+                    case 'animal':
+                        this.showNotification('A friendly animal approaches you! 🐦');
+                        break;
+                    case 'magic':
+                        this.showNotification('You cast a nature spell! ✨');
+                        this.createMagicEffect();
+                        break;
+                }
+            }
+
+            createCalmEffect() {
+                // Create a calming aura around the avatar
+                const auraGeometry = new THREE.RingGeometry(5, 8, 32);
+                const auraMaterial = new THREE.MeshBasicMaterial({ 
+                    color: 0x90EE90,
+                    transparent: true,
+                    opacity: 0.5,
+                    side: THREE.DoubleSide
+                });
+                const aura = new THREE.Mesh(auraGeometry, auraMaterial);
+                aura.rotation.x = -Math.PI / 2;
+                aura.position.set(avatar.position.x, 0.2, avatar.position.z);
+                scene.add(aura);
+
+                // Remove after 3 seconds
+                setTimeout(() => {
+                    scene.remove(aura);
+                }, 3000);
+            }
+
+            createMagicEffect() {
+                // Create magical particles around the avatar
+                const particleCount = 20;
+                const geometry = new THREE.BufferGeometry();
+                const material = new THREE.PointsMaterial({
+                    color: 0x9370DB,
+                    size: 1,
+                    transparent: true
+                });
+
+                const positions = new Float32Array(particleCount * 3);
+                for (let i = 0; i < particleCount * 3; i += 3) {
+                    positions[i] = (Math.random() - 0.5) * 10;
+                    positions[i + 1] = Math.random() * 10;
+                    positions[i + 2] = (Math.random() - 0.5) * 10;
+                }
+
+                geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+                const particles = new THREE.Points(geometry, material);
+                particles.position.set(avatar.position.x, avatar.position.y, avatar.position.z);
+                scene.add(particles);
+
+                // Animate and remove
+                let scale = 1;
+                const animate = () => {
+                    scale -= 0.02;
+                    particles.scale.set(scale, scale, scale);
+                    if (scale > 0) {
+                        requestAnimationFrame(animate);
+                    } else {
+                        scene.remove(particles);
+                    }
+                };
+                animate();
+            }
+
+            teleportToLocation(location) {
+                const loc = NATURE_CONFIG.locations[location];
+                if (loc) {
+                    avatar.position.set(loc.x, 5, loc.z);
+                    camera.position.set(loc.x, 20, loc.z + 50);
+                    controls.target.set(loc.x, 10, loc.z);
+                    this.showNotification(`Teleported to ${loc.name}!`);
+                }
+            }
+
+            sendMessage() {
+                const input = document.getElementById('chatInput');
+                const message = input.value.trim();
+                if (message) {
+                    const chatMessages = document.getElementById('chatMessages');
+                    const messageElement = document.createElement('div');
+                    messageElement.className = 'message';
+                    messageElement.textContent = `You: ${message}`;
+                    chatMessages.appendChild(messageElement);
+                    chatMessages.scrollTop = chatMessages.scrollHeight;
+                    input.value = '';
+
+                    // Simulate nature-themed responses
+                    setTimeout(() => {
+                        const responses = [
+                            "Willow: The forest welcomes you!",
+                            "River: Listen to the water's song...",
+                            "Sky: The birds are singing today!",
+                            "Forest: Can you feel the ancient magic?",
+                            "Stone: The mountains hold many secrets",
+                            "Meadow: So peaceful here, isn't it?"
+                        ];
+                        const randomResponse = responses[Math.floor(Math.random() * responses.length)];
+                        const responseElement = document.createElement('div');
+                        responseElement.className = 'message';
+                        responseElement.textContent = randomResponse;
+                        chatMessages.appendChild(responseElement);
+                        chatMessages.scrollTop = chatMessages.scrollHeight;
+                    }, 1000);
+                }
+            }
+
+            showNotification(message) {
+                const notification = document.getElementById('notification');
+                notification.textContent = message;
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            }
+
+            onWindowResize() {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            }
+
+            updateAvatarMovement() {
+                const speed = 1;
+                const prevX = avatar.position.x;
+                const prevZ = avatar.position.z;
+
+                if (keys['w'] || keys['arrowup']) {
+                    avatar.position.z -= speed;
+                }
+                if (keys['s'] || keys['arrowdown']) {
+                    avatar.position.z += speed;
+                }
+                if (keys['a'] || keys['arrowleft']) {
+                    avatar.position.x -= speed;
+                }
+                if (keys['d'] || keys['arrowright']) {
+                    avatar.position.x += speed;
+                }
+
+                // Update camera to follow avatar
+                const lerpFactor = 0.1;
+                camera.position.x += (avatar.position.x - camera.position.x) * lerpFactor;
+                camera.position.z += (avatar.position.z + 50 - camera.position.z) * lerpFactor;
+                controls.target.copy(avatar.position);
+                controls.target.y = 5;
+            }
+
+            animateParticles() {
+                // Animate flowers, crystals, and wildlife
+                particles.forEach((particle, index) => {
+                    const time = Date.now() * 0.001;
+                    
+                    // Gentle floating animation
+                    particle.position.y += Math.sin(time + index) * 0.02;
+                    
+                    // Slow rotation for crystals and orbs
+                    if (particle.geometry.type === 'OctahedronGeometry' || particle.geometry.type === 'SphereGeometry') {
+                        particle.rotation.y += 0.01;
+                    }
+                    
+                    // Butterfly wing flapping
+                    if (particle.children && particle.children.length === 2) {
+                        const leftWing = particle.children[0];
+                        const rightWing = particle.children[1];
+                        leftWing.rotation.z = Math.PI / 4 + Math.sin(time * 10) * 0.2;
+                        rightWing.rotation.z = -Math.PI / 4 - Math.sin(time * 10) * 0.2;
+                    }
+                });
+            }
+
+            animateNPCs() {
+                // NPCs move slowly around the meadow
+                otherAvatars.forEach((npc, index) => {
+                    const time = Date.now() * 0.001;
+                    const radius = 40;
+                    const angle = time * 0.2 + (index * Math.PI / 3);
+                    
+                    npc.mesh.position.x = Math.cos(angle) * radius;
+                    npc.mesh.position.z = Math.sin(angle) * radius;
+                    
+                    // Gentle bobbing animation
+                    npc.mesh.position.y = 15 + Math.sin(time * 2 + index) * 0.3;
+                });
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                
+                this.updateAvatarMovement();
+                this.animateParticles();
+                this.animateNPCs();
+                
+                controls.update();
+                renderer.render(scene, camera);
+            }
+        }
+
+        // Initialize the world when page loads
+        window.addEventListener('load', () => {
+            new NatureRealmWorld();
+        });
+
+        // Update online count randomly (simulating dynamic population)
+        setInterval(() => {
+            const baseCount = 892;
+            const variation = Math.floor(Math.random() * 30) - 15;
+            document.getElementById('onlineCount').textContent = baseCount + variation;
+        }, 5000);
+    </script>
+</body>
+</html>

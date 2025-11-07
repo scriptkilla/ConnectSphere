@@ -1,0 +1,9 @@
+{
+  "name": "ConnectSphere with Gemini",
+  "description": "A feature-rich social media platform powered by Gemini, offering AI-driven content creation, analysis, real-time conversations, and creative tools for an enhanced user experience.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}

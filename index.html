@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ConnectSphere with Gemini</title>
+    <style>
+      /* Custom Theming using CSS Variables */
+      :root {
+          /* Light mode colors (your existing ones) */
+          --primary: #4361ee;
+          --secondary: #3f37c9;
+          --accent: #4cc9f0;
+          --light: #f8f9fa;
+          --dark: #212529;
+          --success: #4ade80;
+          --warning: #facc15;
+          --danger: #f87171;
+          --gray: #6c757d;
+          --light-gray: #e9ecef;
+          --border-radius: 12px;
+          --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+          --transition: all 0.3s ease;
+          
+          /* Background colors */
+          --bg-primary: #ffffff;
+          --bg-secondary: #f8f9fa;
+          --bg-elevated: #ffffff;
+          
+          /* Text colors */
+          --text-primary: #212529;
+          --text-secondary: #6c757d;
+          --text-muted: #adb5bd;
+          
+          /* Border colors */
+          --border-color: #e9ecef;
+      }
+
+      [data-theme="dark"] {
+          --primary: #4361ee;
+          --secondary: #3f37c9;
+          --accent: #4cc9f0;
+          --success: #4ade80;
+          --warning: #facc15;
+          --danger: #f87171;
+          
+          --bg-primary: #121212;
+          --bg-secondary: #1e1e1e;
+          --bg-elevated: #2d2d2d;
+          
+          --text-primary: #e0e0e0;
+          --text-secondary: #a0a0a0;
+          --text-muted: #6c757d;
+          
+          --border-color: #444444;
+          
+          --light: #2d2d2d;
+          --light-gray: #444444;
+          --dark: #e0e0e0;
+          --gray: #a0a0a0;
+          
+          --shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      }
+
+      /* Base font size */
+      html {
+        font-size: 16px; /* Medium (default) */
+      }
+      
+      /* Small font size */
+      html[data-font-size="small"] {
+        font-size: 14px;
+      }
+      
+      /* Large font size */
+      html[data-font-size="large"] {
+        font-size: 18px;
+      }
+
+
+      /* Custom animation for the Gemini Chat Widget */
+      @keyframes fade-in-up {
+          from {
+              opacity: 0;
+              transform: translateY(20px);
+          }
+          to {
+              opacity: 1;
+              transform: translateY(0);
+          }
+      }
+      .animate-fade-in-up {
+          animation: fade-in-up 0.3s ease-out forwards;
+      }
+
+      /* Custom animation for posts scrolling into view */
+      @keyframes post-fade-in-up {
+          from {
+              opacity: 0;
+              transform: translateY(30px);
+          }
+          to {
+              opacity: 1;
+              transform: translateY(0);
+          }
+      }
+      .animate-post-enter {
+          animation: post-fade-in-up 0.6s ease-out forwards;
+      }
+    </style>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      // Configure Tailwind CSS to use CSS variables
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: 'var(--primary)',
+              secondary: 'var(--secondary)',
+              accent: 'var(--accent)',
+              light: 'var(--light)',
+              dark: 'var(--dark)',
+              success: 'var(--success)',
+              warning: 'var(--warning)',
+              danger: 'var(--danger)',
+              gray: 'var(--gray)',
+              'light-gray': 'var(--light-gray)',
+            },
+            backgroundColor: {
+              primary: 'var(--bg-primary)',
+              secondary: 'var(--bg-secondary)',
+              elevated: 'var(--bg-elevated)',
+            },
+            textColor: {
+              primary: 'var(--text-primary)',
+              secondary: 'var(--text-secondary)',
+              muted: 'var(--text-muted)',
+            },
+            borderColor: {
+              DEFAULT: 'var(--border-color)',
+              primary: 'var(--primary)',
+            },
+            ringColor: {
+              primary: 'var(--primary)',
+            },
+            boxShadow: {
+              DEFAULT: 'var(--shadow)',
+              md: 'var(--shadow)',
+            },
+            borderRadius: {
+              DEFAULT: 'var(--border-radius)',
+              lg: 'var(--border-radius)',
+              xl: 'calc(var(--border-radius) + 4px)',
+            },
+          },
+        },
+      };
+
+      // Set theme and font size immediately to avoid FOUC
+      (() => {
+        const theme = localStorage.getItem('theme');
+        if (theme === 'dark' || (!theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        } else {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+
+        const fontSize = localStorage.getItem('fontSize');
+        if (fontSize) {
+          document.documentElement.setAttribute('data-font-size', fontSize);
+        }
+      })();
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.27.0"
+  }
+}
+</script>
+</head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>
